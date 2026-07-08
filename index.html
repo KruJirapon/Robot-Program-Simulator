@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>การสั่งให้หุ่นยนต์ทำงาน - Robot Programming Simulation</title>
+    <!-- Google Fonts for modern Thai typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Chakra+Petch:wght@400;600;700&family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS for high fidelity layout & design tokens -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for cute icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Kanit', 'Sarabun', sans-serif;
+        }
+        .digital-font {
+            font-family: 'Chakra Petch', sans-serif;
+        }
+        /* Custom scrollbar for beautiful UI */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Shake animation for errors */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+        .shake-element {
+            animation: shake 0.4s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-indigo-50 h-screen overflow-hidden flex flex-col text-slate-800 select-none">
+
+    <!-- Header Panel: Extremely Compact to save vertical space -->
+    <header class="bg-white border-b border-indigo-100 px-3 py-1 flex flex-row justify-between items-center shadow-sm z-10 flex-shrink-0">
+        <div class="flex items-center space-x-2">
+            <div class="bg-pink-500 text-white p-1.5 rounded-md shadow-md flex-shrink-0">
+                <i class="fa-solid fa-robot text-base animate-bounce"></i>
+            </div>
+            <div>
+                <h1 class="text-base sm:text-lg font-extrabold text-indigo-900 tracking-wide leading-none">การสั่งให้หุ่นยนต์ทำงาน</h1>
+                <p class="text-[9px] text-indigo-500 font-medium">ชุดฝึกเขียนโปรแกรมควบคุมการเดินหน้า-ถอยหลัง 6 ช่อง (Compact Single Screen)</p>
+            </div>
+        </div>
+        <!-- Live status notification -->
+        <div id="master-status" class="px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded-full font-bold text-[10px] border border-indigo-150 flex items-center space-x-1.5">
+            <span class="w-2 h-2 bg-indigo-500 rounded-full animate-ping"></span>
+            <span>สถานะ: พร้อมเขียนคำสั่ง</span>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container - min-h-0 is essential for inner flex scroll layout -->
+    <div class="flex-1 flex flex-col lg:flex-row min-h-0">
+        
+        <!-- TASK 1: Left Blue Command Menu Bar -->
+        <aside class="w-full lg:w-56 bg-sky-100 border-r border-sky-200 p-2 flex flex-col space-y-2 flex-shrink-0 min-h-0">
+            <!-- Sidebar Header -->
+            <div class="flex items-center justify-between bg-sky-200 p-1 rounded border border-sky-300">
+                <button onclick="resetToInitialState()" class="text-sky-800 hover:text-sky-950 hover:bg-sky-300 p-1 rounded transition-colors" title="กลับหน้าแรก">
+                    <i class="fa-solid fa-house text-sm"></i>
+                </button>
+                <div class="relative w-2/3">
+                    <input type="text" placeholder="ค้นหาคำสั่ง..." readonly class="w-full pl-5 pr-1 py-0.5 bg-white text-[9px] rounded border border-sky-300 text-sky-600 focus:outline-none cursor-not-allowed">
+                    <i class="fa-solid fa-magnifying-glass absolute left-1.5 top-1.5 text-sky-400 text-[8px]"></i>
+                </div>
+            </div>
+
+            <!-- Pink Container holding the exactly 4 stylized compact computer monitors -->
+            <div class="bg-pink-100 border border-pink-300 rounded-lg p-2 flex-1 flex flex-col justify-between overflow-y-auto min-h-0 shadow-inner space-y-1.5">
+                <div class="text-pink-800 text-[11px] font-bold text-center border-b border-pink-200 pb-1 flex items-center justify-center space-x-1">
+                    <i class="fa-solid fa-cube text-pink-600 text-[10px]"></i>
+                    <span>คลังคำสั่ง (เมนูควบคุม)</span>
+                </div>
+
+                <!-- Styled CRT Monitors - Reduced to 4 core commands to optimize space and layout -->
+                <!-- Monitor 1: ยืนขึ้น -->
+                <div class="monitor-container group relative cursor-grab active:cursor-grabbing transition-transform duration-100 hover:scale-[1.02]" 
+                     draggable="true" ondragstart="handleTemplateDragStart(event, 'stand_up')">
+                    <div class="bg-gray-700 rounded p-1 shadow-sm border-b border-gray-800 relative">
+                        <div class="bg-slate-900 border border-gray-500 rounded p-0.5 flex flex-col items-center justify-center relative overflow-hidden h-9">
+                            <span class="digital-font text-cyan-400 font-bold text-xs tracking-wide text-center drop-shadow-[0_0_4px_rgba(34,211,238,0.8)]">ยืนขึ้น</span>
+                            <div class="absolute bottom-0 right-0.5 text-[7px] text-white bg-slate-800/80 rounded px-0.5 scale-90 flex items-center space-x-0.5">
+                                <i class="fa-solid fa-hand-pointer text-pink-400"></i>
+                                <span>ลาก</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-6 h-0.5 bg-gray-600 mx-auto"></div>
+                    <div class="w-8 h-0.5 bg-gray-500 rounded-b mx-auto shadow"></div>
+                </div>
+
+                <!-- Monitor 2: เดินหน้า -->
+                <div class="monitor-container group relative cursor-grab active:cursor-grabbing transition-transform duration-100 hover:scale-[1.02]" 
+                     draggable="true" ondragstart="handleTemplateDragStart(event, 'walk')">
+                    <div class="bg-gray-700 rounded p-1 shadow-sm border-b border-gray-800 relative">
+                        <div class="bg-slate-900 border border-gray-500 rounded p-0.5 flex flex-col items-center justify-center relative overflow-hidden h-9">
+                            <span class="digital-font text-green-400 font-bold text-xs tracking-wide text-center drop-shadow-[0_0_4px_rgba(74,222,128,0.8)]">เดินหน้า</span>
+                            <div class="absolute bottom-0 right-0.5 text-[7px] text-white bg-slate-800/80 rounded px-0.5 scale-90 flex items-center space-x-0.5">
+                                <i class="fa-solid fa-hand-pointer text-pink-400"></i>
+                                <span>ลาก</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-6 h-0.5 bg-gray-600 mx-auto"></div>
+                    <div class="w-8 h-0.5 bg-gray-500 rounded-b mx-auto shadow"></div>
+                </div>
+
+                <!-- Monitor 3: ถอยหลัง (New Command) -->
+                <div class="monitor-container group relative cursor-grab active:cursor-grabbing transition-transform duration-100 hover:scale-[1.02]" 
+                     draggable="true" ondragstart="handleTemplateDragStart(event, 'walk_back')">
+                    <div class="bg-gray-700 rounded p-1 shadow-sm border-b border-gray-800 relative">
+                        <div class="bg-slate-900 border border-gray-500 rounded p-0.5 flex flex-col items-center justify-center relative overflow-hidden h-9">
+                            <span class="digital-font text-purple-400 font-bold text-xs tracking-wide text-center drop-shadow-[0_0_4px_rgba(192,132,252,0.8)]">ถอยหลัง</span>
+                            <div class="absolute bottom-0 right-0.5 text-[7px] text-white bg-slate-800/80 rounded px-0.5 scale-90 flex items-center space-x-0.5">
+                                <i class="fa-solid fa-hand-pointer text-pink-400"></i>
+                                <span>ลาก</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-6 h-0.5 bg-gray-600 mx-auto"></div>
+                    <div class="w-8 h-0.5 bg-gray-500 rounded-b mx-auto shadow"></div>
+                </div>
+
+                <!-- Monitor 4: นั่งลง -->
+                <div class="monitor-container group relative cursor-grab active:cursor-grabbing transition-transform duration-100 hover:scale-[1.02]" 
+                     draggable="true" ondragstart="handleTemplateDragStart(event, 'sit_down')">
+                    <div class="bg-gray-700 rounded p-1 shadow-sm border-b border-gray-800 relative">
+                        <div class="bg-slate-900 border border-gray-500 rounded p-0.5 flex flex-col items-center justify-center relative overflow-hidden h-9">
+                            <span class="digital-font text-amber-400 font-bold text-xs tracking-wide text-center drop-shadow-[0_0_4px_rgba(251,191,36,0.8)]">นั่งลง</span>
+                            <div class="absolute bottom-0 right-0.5 text-[7px] text-white bg-slate-800/80 rounded px-0.5 scale-90 flex items-center space-x-0.5">
+                                <i class="fa-solid fa-hand-pointer text-pink-400"></i>
+                                <span>ลาก</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-6 h-0.5 bg-gray-600 mx-auto"></div>
+                    <div class="w-8 h-0.5 bg-gray-500 rounded-b mx-auto shadow"></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Right Working Area: Dynamic Height constraints without overall scrollbars -->
+        <main class="flex-1 flex flex-col p-2 space-y-2 min-h-0">
+            
+            <!-- Grid for Canvas & Block Editor side-by-side -->
+            <div class="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-2 min-h-0">
+                
+                <!-- TASK 2: Programming Canvas (Block Sequence Stack) - Takes 5 cols on XL -->
+                <div class="xl:col-span-5 bg-white border border-indigo-100 rounded-xl p-2 flex flex-col min-h-0 shadow-sm">
+                    <div class="flex items-center justify-between border-b border-indigo-50 pb-1.5 mb-1.5 flex-shrink-0">
+                        <div class="flex items-center space-x-1">
+                            <i class="fa-solid fa-circle-nodes text-indigo-500 text-xs"></i>
+                            <h2 class="text-xs font-bold text-indigo-950">กล่องวางชุดคำสั่ง (Workspace)</h2>
+                        </div>
+                        <span id="block-counter" class="bg-indigo-50 text-indigo-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-indigo-100">8 คำสั่ง</span>
+                    </div>
+
+                    <!-- Dropzone Stack Area - scroll internally to guarantee no page overflow -->
+                    <div id="drop-zone" 
+                         class="flex-1 min-h-0 bg-slate-50 border border-dashed border-slate-300 rounded-lg p-2 flex flex-col space-y-1.5 overflow-y-auto"
+                         ondragover="handleDragOver(event)"
+                         ondrop="handleDrop(event)"
+                         ondragleave="handleDragLeave(event)">
+                        <!-- Dynamic code blocks injected here -->
+                    </div>
+
+                    <!-- Stack Options and controls -->
+                    <div class="mt-1.5 flex gap-1 justify-between flex-shrink-0">
+                        <button onclick="clearProgram()" class="px-2 py-1 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-md font-bold text-[9px] transition-colors flex items-center space-x-0.5">
+                            <i class="fa-solid fa-trash"></i>
+                            <span>ล้างทั้งหมด</span>
+                        </button>
+                        <button onclick="restoreInitialProgram()" class="px-2 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-md font-bold text-[9px] transition-colors flex items-center space-x-0.5">
+                            <i class="fa-solid fa-arrow-rotate-left"></i>
+                            <span>รีเซ็ตโปรแกรมสาธิต</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TASK 1, 3 & 4: Simulation Area & Visual Controls - Takes 7 cols on XL -->
+                <div class="xl:col-span-7 flex flex-col min-h-0">
+                    
+                    <!-- Interactive Visual Arena (HTML5 Canvas) -->
+                    <div class="bg-white border border-indigo-100 rounded-xl p-2 shadow-sm flex flex-col flex-1 min-h-0 justify-between relative overflow-hidden">
+                        
+                        <!-- Top status badges -->
+                        <div class="flex justify-between items-center z-10 flex-shrink-0 mb-1">
+                            <span class="bg-sky-50 text-sky-800 text-[9px] font-bold px-2 py-0.5 rounded border border-sky-100 flex items-center space-x-1">
+                                <i class="fa-solid fa-gamepad animate-pulse"></i>
+                                <span>การแสดงผลการเคลื่อนไหวสด (Live Preview)</span>
+                            </span>
+                            <div class="flex items-center space-x-1">
+                                <span class="text-[9px] text-slate-400 font-semibold">ความเร็ว:</span>
+                                <input type="range" id="speed-control" min="0.5" max="2" step="0.25" value="1.25" onchange="adjustSpeed(this.value)" class="w-14 h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                                <span id="speed-val" class="text-[9px] font-bold text-indigo-600">1.25x</span>
+                            </div>
+                        </div>
+
+                        <!-- Canvas container - fills remaining space dynamically -->
+                        <div class="relative flex-1 min-h-0 flex items-center justify-center bg-gradient-to-b from-sky-50 to-indigo-50/50 rounded-lg border border-indigo-50 overflow-hidden">
+                            <canvas id="simCanvas" class="w-full h-full block rounded-lg"></canvas>
+                        </div>
+
+                        <!-- Play / Control panel beneath canvas -->
+                        <div class="flex flex-row justify-between items-center bg-indigo-50/50 p-1.5 rounded-lg border border-indigo-50/80 gap-1.5 flex-shrink-0 mt-1.5">
+                            <div class="flex items-center space-x-1.5">
+                                <button id="play-btn" onclick="startSimulation()" class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-[10px] font-bold rounded-md shadow flex items-center justify-center space-x-1 transition-all duration-150 transform active:scale-95">
+                                    <i class="fa-solid fa-play"></i>
+                                    <span>เริ่มเล่น (PLAY)</span>
+                                </button>
+                                <button id="stop-btn" onclick="stopSimulation()" class="px-2.5 py-1.5 bg-red-500 hover:bg-red-600 text-white text-[10px] font-bold rounded-md shadow flex items-center justify-center space-x-1 transition-all duration-150 transform active:scale-95" disabled>
+                                    <i class="fa-solid fa-stop"></i>
+                                    <span>หยุด (STOP)</span>
+                                </button>
+                            </div>
+                            
+                            <!-- Steps diagnostic readout -->
+                            <div class="flex items-center space-x-1">
+                                <span class="text-[9px] text-slate-500 font-medium">ขั้นตอน:</span>
+                                <div id="step-bubbles" class="flex space-x-0.5">
+                                    <!-- Populated dynamically with status dots -->
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Speech/Log feedback dashboard at the bottom of the page (Thin to preserve height) -->
+            <div id="terminal" class="bg-slate-900 rounded-lg p-2 border border-slate-800 flex flex-row justify-between items-center gap-2 flex-shrink-0 shadow-lg">
+                <div class="flex items-center space-x-1.5 min-w-0 flex-1">
+                    <div class="bg-indigo-950 p-1 rounded border border-indigo-800 flex-shrink-0">
+                        <i class="fa-solid fa-terminal text-emerald-400 font-mono text-[10px]"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-[8px] text-slate-400 font-mono font-semibold uppercase tracking-wider">ระบบตรวจสอบสัญญาณระยะไกล (Robot Logs)</div>
+                        <p id="terminal-msg" class="text-emerald-400 font-mono text-[10px] font-bold truncate">รอการรันชุดโปรแกรมจำลองจากห้องคอนโทรล...</p>
+                    </div>
+                </div>
+                <div id="win-badge" class="hidden animate-bounce px-2 py-0.5 bg-yellow-400 border border-yellow-300 text-slate-950 font-black rounded text-[9px] tracking-wider flex items-center space-x-0.5 flex-shrink-0">
+                    <i class="fa-solid fa-trophy text-[9px]"></i>
+                    <span>สำเร็จ 100%!</span>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Web Audio Synthesizer helper for sound effects -->
+    <script>
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function playBeep(type) {
+            try {
+                if (!audioCtx) audioCtx = new AudioCtx();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.06);
+                    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.005, audioCtx.currentTime + 0.06);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.06);
+                } else if (type === 'success') {
+                    const notes = [261.63, 329.63, 392.00, 523.25, 659.25];
+                    notes.forEach((freq, idx) => {
+                        const subOsc = audioCtx.createOscillator();
+                        const subGain = audioCtx.createGain();
+                        subOsc.connect(subGain);
+                        subGain.connect(audioCtx.destination);
+                        subOsc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.06);
+                        subGain.gain.setValueAtTime(0.08, audioCtx.currentTime + idx * 0.06);
+                        subGain.gain.exponentialRampToValueAtTime(0.005, audioCtx.currentTime + idx * 0.06 + 0.3);
+                        subOsc.start(audioCtx.currentTime + idx * 0.06);
+                        subOsc.stop(audioCtx.currentTime + idx * 0.06 + 0.3);
+                    });
+                } else if (type === 'fail') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(140, audioCtx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(60, audioCtx.currentTime + 0.3);
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.005, audioCtx.currentTime + 0.3);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.3);
+                }
+            } catch (err) {
+                console.warn('Audio context muted or unsupported.');
+            }
+        }
+    </script>
+
+    <!-- CORE LOGIC AND SIMULATION CONTROLLER -->
+    <script>
+        // Default program sequence with 6 tiles showing forward and backward walk logic
+        let program = ['stand_up', 'walk', 'walk', 'walk', 'walk', 'walk', 'walk_back', 'walk_back', 'sit_down'];
+        
+        const commandMetadata = {
+            'stand_up': { text: 'ยืนขึ้น', color: 'bg-cyan-500 border-cyan-600 text-white', icon: 'fa-up-long' },
+            'walk': { text: 'เดินหน้า', color: 'bg-green-500 border-green-600 text-white', icon: 'fa-right-long' },
+            'walk_back': { text: 'ถอยหลัง', color: 'bg-purple-500 border-purple-600 text-white', icon: 'fa-left-long' },
+            'sit_down': { text: 'นั่งลง', color: 'bg-amber-500 border-amber-600 text-white', icon: 'fa-down-long' }
+        };
+
+        // Simulated Robot State Object
+        const robot = {
+            tileIndex: 0.0,            // 0.0 means start tile A, 5.0 means finish tile B
+            targetTileIndex: 0.0,
+            standingProgress: 0.0,     // 0.0 means fully sitting, 1.0 means fully upright
+            targetStandingProgress: 0.0,
+            walkAnimTime: 0.0,
+            pose: 'sitting',           // 'sitting', 'standing', 'walking', 'falling', 'celebrating'
+            speechBubble: '',
+            speechBubbleTimer: 0.0,
+            error: null,
+            // Advanced Spring & Bounce mechanics for the perfect smooth sitting motion
+            visualStandingProgress: 0.0, 
+            sittingVelocity: 0.0
+        };
+
+        // Simulation parameters
+        let isSimulating = false;
+        let currentStepIndex = 0;
+        let stepState = 'idle';        
+        let speedMultiplier = 1.25;
+        let canvas, ctx;
+        let dragSrcIndex = null;       
+        let draggedTemplateType = null; 
+        let particles = [];            
+        let animationFrameId = null;
+
+        const THEME_BLUE = '#3b82f6';
+        const THEME_PINK = '#ec4899';
+
+        window.onload = function() {
+            canvas = document.getElementById('simCanvas');
+            ctx = canvas.getContext('2d');
+            
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            renderWorkspace();
+            animate();
+            
+            triggerSpeech("สวัสดีครับ! ผมเตรียมพร้อมที่จุด A แล้ว ลองกดเล่นเพื่อดูแอนิเมชันถอยหลังใหม่ดูนะครับ!", 5000);
+        };
+
+        function resizeCanvas() {
+            const rect = canvas.parentNode.getBoundingClientRect();
+            canvas.width = rect.width * window.devicePixelRatio;
+            canvas.height = rect.height * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        }
+
+        function triggerSpeech(text, duration = 3000) {
+            robot.speechBubble = text;
+            robot.speechBubbleTimer = duration / 1000;
+        }
+
+        /* WORKSPACE DRAG AND DROP / RENDER CORE */
+        function renderWorkspace() {
+            const container = document.getElementById('drop-zone');
+            container.innerHTML = '';
+            
+            document.getElementById('block-counter').textContent = `${program.length} คำสั่ง`;
+
+            program.forEach((cmd, idx) => {
+                const meta = commandMetadata[cmd];
+                const isActive = isSimulating && currentStepIndex === idx;
+
+                const block = document.createElement('div');
+                block.className = `flex items-center justify-between p-1.5 rounded-md border shadow-sm transition-all duration-100 select-none ${meta.color} ${isActive ? 'ring-2 ring-indigo-500 scale-102 z-10' : 'opacity-95 hover:opacity-100'} cursor-grab active:cursor-grabbing`;
+                block.setAttribute('draggable', 'true');
+                block.setAttribute('data-index', idx);
+                
+                block.ondragstart = (e) => handleBlockDragStart(e, idx);
+                block.ondragover = (e) => handleBlockDragOver(e, idx);
+                block.ondrop = (e) => handleBlockDrop(e, idx);
+                block.ondragend = handleDragEnd;
+
+                block.innerHTML = `
+                    <div class="flex items-center space-x-1.5">
+                        <div class="flex flex-col space-y-0.5 text-white/50 text-[8px]">
+                            <i class="fa-solid fa-ellipsis-vertical"></i>
+                        </div>
+                        <div class="w-4.5 h-4.5 rounded bg-white/20 flex items-center justify-center text-[10px] font-bold px-1">
+                            ${idx + 1}
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <i class="fa-solid ${meta.icon} text-[10px]"></i>
+                            <span class="font-bold text-[10px] tracking-wide">${meta.text}</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-0.5" onclick="event.stopPropagation();">
+                        <button onclick="moveBlock(${idx}, -1)" class="w-4.5 h-4.5 bg-white/25 hover:bg-white/40 rounded flex items-center justify-center text-[9px] p-0.5 transition-colors" title="เลื่อนขึ้น">
+                            <i class="fa-solid fa-chevron-up"></i>
+                        </button>
+                        <button onclick="moveBlock(${idx}, 1)" class="w-4.5 h-4.5 bg-white/25 hover:bg-white/40 rounded flex items-center justify-center text-[9px] p-0.5 transition-colors" title="เลื่อนลง">
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+                        <button onclick="deleteBlock(${idx})" class="w-4.5 h-4.5 bg-red-600 hover:bg-red-700 text-white rounded flex items-center justify-center text-[9px] p-0.5 transition-colors" title="ลบคำสั่ง">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(block);
+            });
+
+            updateStatusBubbles();
+        }
+
+        // Add visual command dots inside play menu
+        function updateStatusBubbles() {
+            const container = document.getElementById('step-bubbles');
+            container.innerHTML = '';
+            program.forEach((cmd, idx) => {
+                const bubble = document.createElement('div');
+                bubble.className = `w-2.5 h-2.5 rounded-full border border-slate-300 transition-all duration-200 ${
+                    isSimulating && currentStepIndex === idx ? 'bg-indigo-500 scale-110 animate-pulse' : 
+                    isSimulating && currentStepIndex > idx ? 'bg-emerald-500' : 'bg-slate-200'
+                }`;
+                bubble.title = `ขั้นตอน ${idx + 1}: ${commandMetadata[cmd].text}`;
+                container.appendChild(bubble);
+            });
+        }
+
+        function moveBlock(index, offset) {
+            playBeep('click');
+            const target = index + offset;
+            if (target < 0 || target >= program.length) return;
+            const temp = program[index];
+            program[index] = program[target];
+            program[target] = temp;
+            renderWorkspace();
+        }
+
+        function deleteBlock(index) {
+            playBeep('click');
+            program.splice(index, 1);
+            renderWorkspace();
+        }
+
+        function clearProgram() {
+            playBeep('click');
+            program = [];
+            renderWorkspace();
+            document.getElementById('terminal-msg').innerHTML = "ล้างกระดานคำสั่งเรียบร้อยแล้ว";
+        }
+
+        function restoreInitialProgram() {
+            playBeep('click');
+            program = ['stand_up', 'walk', 'walk', 'walk', 'walk', 'walk', 'walk_back', 'walk_back', 'sit_down'];
+            renderWorkspace();
+            document.getElementById('terminal-msg').innerHTML = "คืนค่าโปรแกรมสาธิต: [ยืนขึ้น -> เดินหน้า 5 ช่อง -> ถอยหลัง 2 ช่อง -> นั่งลง]";
+        }
+
+        /* DRAG AND DROP HANDLERS */
+        function handleTemplateDragStart(e, commandType) {
+            draggedTemplateType = commandType;
+            dragSrcIndex = null;
+            e.dataTransfer.setData('text/plain', commandType);
+            document.getElementById('drop-zone').classList.add('border-emerald-400', 'bg-emerald-50/50');
+        }
+
+        function handleBlockDragStart(e, index) {
+            dragSrcIndex = index;
+            draggedTemplateType = null;
+            e.dataTransfer.setData('text/plain', index);
+            e.currentTarget.classList.add('opacity-40');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            const zone = document.getElementById('drop-zone');
+            zone.classList.add('border-indigo-400', 'bg-indigo-50/50');
+        }
+
+        function handleDragLeave(e) {
+            const zone = document.getElementById('drop-zone');
+            zone.classList.remove('border-indigo-400', 'border-emerald-400', 'bg-indigo-50/50', 'bg-emerald-50/50');
+        }
+
+        function handleBlockDragOver(e, index) {
+            e.preventDefault();
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const zone = document.getElementById('drop-zone');
+            zone.classList.remove('border-indigo-400', 'border-emerald-400', 'bg-indigo-50/50', 'bg-emerald-50/50');
+
+            playBeep('click');
+
+            if (draggedTemplateType) {
+                program.push(draggedTemplateType);
+                renderWorkspace();
+                draggedTemplateType = null;
+                return;
+            }
+
+            if (dragSrcIndex !== null) {
+                const targetIndex = parseInt(e.target.closest('[data-index]')?.getAttribute('data-index'));
+                if (!isNaN(targetIndex) && targetIndex !== dragSrcIndex) {
+                    const movedItem = program.splice(dragSrcIndex, 1)[0];
+                    program.splice(targetIndex, 0, movedItem);
+                }
+                renderWorkspace();
+            }
+        }
+
+        function handleBlockDrop(e, targetIndex) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (dragSrcIndex !== null && dragSrcIndex !== targetIndex) {
+                playBeep('click');
+                const movedItem = program.splice(dragSrcIndex, 1)[0];
+                program.splice(targetIndex, 0, movedItem);
+                renderWorkspace();
+            }
+        }
+
+        function handleDragEnd(e) {
+            e.currentTarget.classList.remove('opacity-40');
+            dragSrcIndex = null;
+            draggedTemplateType = null;
+        }
+
+        // Click on template item to append instantly (Shortcut)
+        document.querySelectorAll('.monitor-container').forEach(item => {
+            item.addEventListener('click', () => {
+                const commandString = item.getAttribute('ondragstart').match(/'([^']+)'/)[1];
+                program.push(commandString);
+                playBeep('click');
+                renderWorkspace();
+                document.getElementById('terminal-msg').innerHTML = `เพิ่มคำสั่ง "${commandMetadata[commandString].text}" สำเร็จ`;
+            });
+        });
+
+        /* SIMULATION PLAYBACK CONTROL ENGINE */
+        function adjustSpeed(val) {
+            speedMultiplier = parseFloat(val);
+            document.getElementById('speed-val').textContent = val + 'x';
+        }
+
+        function startSimulation() {
+            if (program.length === 0) {
+                document.getElementById('drop-zone').classList.add('shake-element');
+                setTimeout(() => document.getElementById('drop-zone').classList.remove('shake-element'), 400);
+                document.getElementById('terminal-msg').innerHTML = "⚠️ ข้อผิดพลาด: กรุณาป้อนลำดับขั้นตอนลงกล่องวางชุดคำสั่งก่อน!";
+                playBeep('fail');
+                return;
+            }
+
+            isSimulating = true;
+            currentStepIndex = 0;
+            stepState = 'idle';
+            robot.tileIndex = 0.0;
+            robot.targetTileIndex = 0.0;
+            robot.standingProgress = 0.0; 
+            robot.visualStandingProgress = 0.0;
+            robot.sittingVelocity = 0.0;
+            robot.targetStandingProgress = 0.0;
+            robot.pose = 'sitting';
+            robot.error = null;
+            particles = [];
+
+            document.getElementById('play-btn').disabled = true;
+            document.getElementById('stop-btn').disabled = false;
+            document.getElementById('play-btn').classList.add('opacity-50', 'cursor-not-allowed');
+            document.getElementById('win-badge').classList.add('hidden');
+            
+            document.getElementById('master-status').innerHTML = `
+                <span class="w-3 h-3 bg-emerald-500 rounded-full animate-ping"></span>
+                <span>สถานะ: กำลังจำลองการเคลื่อนที่...</span>
+            `;
+
+            renderWorkspace();
+            playBeep('click');
+        }
+
+        function stopSimulation() {
+            isSimulating = false;
+            currentStepIndex = 0;
+            stepState = 'idle';
+            robot.pose = 'sitting';
+            robot.tileIndex = 0.0;
+            robot.targetTileIndex = 0.0;
+            robot.standingProgress = 0.0;
+            robot.visualStandingProgress = 0.0;
+            robot.sittingVelocity = 0.0;
+            robot.targetStandingProgress = 0.0;
+            robot.error = null;
+
+            document.getElementById('play-btn').disabled = false;
+            document.getElementById('stop-btn').disabled = true;
+            document.getElementById('play-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+            
+            document.getElementById('master-status').innerHTML = `
+                <span class="w-2 h-2 bg-indigo-500 rounded-full animate-ping"></span>
+                <span>สถานะ: พร้อมเขียนคำสั่ง</span>
+            `;
+            document.getElementById('terminal-msg').innerHTML = "การจำลองหยุดลงชั่วคราว หุ่นยนต์กลับสู่ตำแหน่งตั้งต้น A";
+            triggerSpeech("กลับไปนั่งสแตนบายด์ที่สถานีเริ่มต้น A แล้วครับ!", 3000);
+
+            renderWorkspace();
+        }
+
+        // Spring physics updater to make sitting / standing transitions bouncy and mechanical
+        function updatePhysics() {
+            const springStrength = 0.14;
+            const damping = 0.70;
+            
+            const force = (robot.targetStandingProgress - robot.visualStandingProgress) * springStrength;
+            robot.sittingVelocity += force;
+            robot.sittingVelocity *= damping;
+            robot.visualStandingProgress += robot.sittingVelocity * speedMultiplier;
+
+            robot.standingProgress = Math.max(0, Math.min(1.04, robot.visualStandingProgress));
+        }
+
+        // State Machine execution logic
+        function updateSimulation() {
+            if (!isSimulating) {
+                robot.targetStandingProgress = (robot.pose === 'sitting') ? 0.0 : 1.0;
+                updatePhysics();
+                return;
+            }
+
+            updatePhysics();
+
+            if (currentStepIndex >= program.length) {
+                isSimulating = false;
+                document.getElementById('play-btn').disabled = false;
+                document.getElementById('stop-btn').disabled = true;
+                document.getElementById('play-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+                
+                // Success Condition: Ends exactly at B (tile index 5.0) and sits down
+                if (Math.abs(robot.tileIndex - 5.0) < 0.05 && robot.standingProgress < 0.05) {
+                    robot.pose = 'celebrating';
+                    triggerSpeech("✨ ยอดเยี่ยมมาก! ผมเดินทางถึงเป้าหมาย B และพับต่อนั่งพักอย่างถูกต้องสมบูรณ์ครับ!", 4500);
+                    document.getElementById('terminal-msg').innerHTML = "🎉 [ทำภารกิจสำเร็จ] หุ่นยนต์เคลื่อนที่จาก A ไปถึงเป้าหมาย B และนั่งลงได้อย่างสมบูรณ์แบบ!";
+                    document.getElementById('win-badge').classList.remove('hidden');
+                    playBeep('success');
+                    createConfetti();
+                } else {
+                    triggerSpeech("เสร็จขั้นตอนจำลองแล้ว แต่ผมยังไปไม่ถึงจุด B หรือไม่ได้ทำท่านั่งที่เส้นชัยนะครับ!", 4500);
+                    document.getElementById('terminal-msg').innerHTML = "⚠️ จบลำดับการทำงาน: หุ่นยนต์อยู่นอกเป้าหมายปลายทาง กรุณาปรับเปลี่ยนโครงสร้างชุดคำสั่ง";
+                }
+                renderWorkspace();
+                return;
+            }
+
+            const currentCommand = program[currentStepIndex];
+            
+            if (stepState === 'idle') {
+                stepState = 'executing';
+                renderWorkspace();
+
+                if (currentCommand === 'stand_up') {
+                    document.getElementById('terminal-msg').innerHTML = `รันขั้นตอนที่ ${currentStepIndex+1}: เคลื่อนท่าทาง ยืนขึ้น...`;
+                    robot.targetStandingProgress = 1.0;
+                    robot.pose = 'standing';
+                    triggerSpeech("เหยียดแกนข้อต่อเพื่อยืนตรงนะครับ...", 1500);
+                } 
+                else if (currentCommand === 'walk') {
+                    if (robot.visualStandingProgress < 0.9) {
+                        robot.error = "เกิดความขัดข้อง! ต้องสั่งให้หุ่นยนต์ ยืนขึ้น ก่อนออกเดิน";
+                        robot.pose = 'falling';
+                        document.getElementById('terminal-msg').innerHTML = `❌ ข้อผิดพลาดในขั้นตอนที่ ${currentStepIndex+1}: ล้มเหลวเพราะพยายามเดินหน้าขณะนั่งอยู่!`;
+                        triggerSpeech("โอ๊ยยยย ล้มพับเลยครับ! ต้องสั่งให้ผม ยืนขึ้น ก่อนเคลื่อนที่สิ!", 4500);
+                        playBeep('fail');
+                        isSimulating = false;
+                        document.getElementById('play-btn').disabled = false;
+                        document.getElementById('stop-btn').disabled = true;
+                        document.getElementById('play-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+                        return;
+                    }
+                    
+                    if (robot.tileIndex >= 5.0) {
+                        robot.error = "ชนสิ่งกีดขวาง! ไม่สามารถเดินทะลุจุด B ไปได้";
+                        document.getElementById('terminal-msg').innerHTML = `❌ ชนสิ่งกีดขวาง: ด่านฝึกสิ้นสุดที่กระเบื้องหลัก B (ขวาสุด) แล้ว`;
+                        triggerSpeech("เดินหน้าต่อไม่ได้แล้วครับ สุดขอบแล้วนะเจ้านาย!", 3500);
+                        playBeep('fail');
+                        isSimulating = false;
+                        document.getElementById('play-btn').disabled = false;
+                        document.getElementById('stop-btn').disabled = true;
+                        document.getElementById('play-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+                        return;
+                    }
+
+                    document.getElementById('terminal-msg').innerHTML = `รันขั้นตอนที่ ${currentStepIndex+1}: เดินก้าวหน้าทีละ 1 ช่อง...`;
+                    robot.targetTileIndex = robot.tileIndex + 1.0;
+                    robot.pose = 'walking';
+                    triggerSpeech("ก้าวเดินไปข้างหน้า 1 ช่อง!", 1200);
+                } 
+                else if (currentCommand === 'walk_back') {
+                    if (robot.visualStandingProgress < 0.9) {
+                        robot.error = "เกิดความขัดข้อง! ต้องสั่งให้หุ่นยนต์ ยืนขึ้น ก่อนถอยหลัง";
+                        robot.pose = 'falling';
+                        document.getElementById('terminal-msg').innerHTML = `❌ ข้อผิดพลาดในขั้นตอนที่ ${currentStepIndex+1}: ล้มเหลวเพราะพยายามถอยหลังขณะนั่งอยู่!`;
+                        triggerSpeech("หวาาา ล้มพับเลยครับ! ต้องสั่งให้ผม ยืนขึ้น ก่อนเดินถอยหลังสิ!", 4500);
+                        playBeep('fail');
+                        isSimulating = false;
+                        document.getElementById('play-btn').disabled = false;
+                        document.getElementById('stop-btn').disabled = true;
+                        document.getElementById('play-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+                        return;
+                    }
+                    
+                    if (robot.tileIndex <= 0.0) {
+                        robot.error = "ชนสิ่งกีดขวาง! ไม่สามารถถอยหลังเลยจุด A ไปได้";
+                        document.getElementById('terminal-msg').innerHTML = `❌ ชนสิ่งกีดขวาง: ด่านฝึกสิ้นสุดที่จุดเริ่มต้น A (ซ้ายสุด) แล้ว`;
+                        triggerSpeech("ถอยหลังสุดขอบด่านแล้วครับ ถอยลึกกว่านี้ไม่ได้นะ!", 3500);
+                        playBeep('fail');
+                        isSimulating = false;
+                        document.getElementById('play-btn').disabled = false;
+                        document.getElementById('stop-btn').disabled = true;
+                        document.getElementById('play-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+                        return;
+                    }
+
+                    document.getElementById('terminal-msg').innerHTML = `รันขั้นตอนที่ ${currentStepIndex+1}: ถอยหลังก้าวกลับทีละ 1 ช่อง...`;
+                    robot.targetTileIndex = robot.tileIndex - 1.0;
+                    robot.pose = 'walking';
+                    triggerSpeech("ค่อยๆ ก้าวถอยหลัง 1 ช่อง!", 1200);
+                }
+                else if (currentCommand === 'sit_down') {
+                    document.getElementById('terminal-msg').innerHTML = `รันขั้นตอนที่ ${currentStepIndex+1}: พับเก็บโช้คอัพเพื่อ นั่งลง...`;
+                    robot.targetStandingProgress = 0.0;
+                    robot.pose = 'sitting';
+                    triggerSpeech("พับเข่าลงนั่งอย่างนิ่มนวลนะ...", 1500);
+                }
+            }
+
+            if (stepState === 'executing') {
+                const animateSpeed = 0.022 * speedMultiplier;
+
+                if (currentCommand === 'stand_up') {
+                    if (Math.abs(robot.visualStandingProgress - robot.targetStandingProgress) < 0.01) {
+                        robot.visualStandingProgress = robot.targetStandingProgress;
+                        robot.sittingVelocity = 0;
+                        setTimeout(() => {
+                            if (isSimulating) {
+                                currentStepIndex++;
+                                stepState = 'idle';
+                            }
+                        }, 300 / speedMultiplier);
+                        stepState = 'complete';
+                    }
+                } 
+                else if (currentCommand === 'walk') {
+                    if (robot.tileIndex < robot.targetTileIndex) {
+                        robot.tileIndex = Math.min(robot.targetTileIndex, robot.tileIndex + animateSpeed * 0.75);
+                        robot.walkAnimTime += 0.25 * speedMultiplier; 
+                    } else {
+                        robot.pose = 'standing';
+                        setTimeout(() => {
+                            if (isSimulating) {
+                                currentStepIndex++;
+                                stepState = 'idle';
+                            }
+                        }, 300 / speedMultiplier);
+                        stepState = 'complete';
+                    }
+                } 
+                else if (currentCommand === 'walk_back') {
+                    if (robot.tileIndex > robot.targetTileIndex) {
+                        // Move backward by subtracting
+                        robot.tileIndex = Math.max(robot.targetTileIndex, robot.tileIndex - animateSpeed * 0.75);
+                        robot.walkAnimTime -= 0.25 * speedMultiplier; // Reverse walking animation swing direction
+                    } else {
+                        robot.pose = 'standing';
+                        setTimeout(() => {
+                            if (isSimulating) {
+                                currentStepIndex++;
+                                stepState = 'idle';
+                            }
+                        }, 300 / speedMultiplier);
+                        stepState = 'complete';
+                    }
+                }
+                else if (currentCommand === 'sit_down') {
+                    if (Math.abs(robot.visualStandingProgress - robot.targetStandingProgress) < 0.01) {
+                        robot.visualStandingProgress = robot.targetStandingProgress;
+                        robot.sittingVelocity = 0;
+                        setTimeout(() => {
+                            if (isSimulating) {
+                                currentStepIndex++;
+                                stepState = 'idle';
+                            }
+                        }, 300 / speedMultiplier);
+                        stepState = 'complete';
+                    }
+                }
+            }
+        }
+
+        /* PROCEDURAL CANVAS DRAWING ENGINE */
+        function animate() {
+            updateSimulation();
+            updateParticles();
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const width = canvas.width / window.devicePixelRatio;
+            const height = canvas.height / window.devicePixelRatio;
+
+            drawBackground(width, height);
+            drawFloorTiles(width, height);
+            drawRobot(width, height);
+            drawParticles();
+
+            animationFrameId = requestAnimationFrame(animate);
+        }
+
+        function drawBackground(w, h) {
+            const grad = ctx.createLinearGradient(0, 0, 0, h);
+            grad.addColorStop(0, '#e0f2fe'); 
+            grad.addColorStop(0.7, '#f0f9ff');
+            grad.addColorStop(1, '#ffffff');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Cloud 1
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.beginPath();
+            ctx.arc(60, 30, 12, 0, Math.PI * 2);
+            ctx.arc(76, 25, 18, 0, Math.PI * 2);
+            ctx.arc(92, 30, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cloud 2
+            ctx.beginPath();
+            ctx.arc(w - 90, 35, 10, 0, Math.PI * 2);
+            ctx.arc(w - 75, 30, 14, 0, Math.PI * 2);
+            ctx.arc(w - 60, 35, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Grid lines for scale representation
+            ctx.strokeStyle = 'rgba(186, 230, 253, 0.3)';
+            ctx.lineWidth = 1;
+            for (let i = 25; i < w; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, h);
+                ctx.stroke();
+            }
+        }
+
+        function drawFloorTiles(w, h) {
+            const numTiles = 6; 
+            const tileWidth = w / numTiles;
+            const floorHeight = 26; // Smaller floor
+            const floorY = h - floorHeight - 10;
+
+            for (let i = 0; i < numTiles; i++) {
+                const xStart = i * tileWidth;
+
+                ctx.fillStyle = (i % 2 === 0) ? '#fef08a' : '#facc15';
+                ctx.fillRect(xStart + 2, floorY, tileWidth - 4, floorHeight);
+
+                // Gloss top line
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+                ctx.fillRect(xStart + 4, floorY + 1.5, tileWidth - 8, 3);
+
+                // Ground edge
+                ctx.fillStyle = '#ca8a04';
+                ctx.fillRect(xStart + 2, floorY + floorHeight - 4, tileWidth - 4, 4);
+
+                if (i === 0) {
+                    drawTileLabel(xStart + tileWidth / 2, floorY + floorHeight / 2, 'A', '#3b82f6');
+                } else if (i === 5) {
+                    drawTileLabel(xStart + tileWidth / 2, floorY + floorHeight / 2, 'B', '#ec4899');
+                } else {
+                    ctx.fillStyle = 'rgba(30, 41, 59, 0.25)';
+                    ctx.font = 'bold 8px "Chakra Petch", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(`${i + 1}`, xStart + tileWidth / 2, floorY + floorHeight / 2 + 1);
+                }
+            }
+        }
+
+        function drawTileLabel(x, y, char, badgeColor) {
+            ctx.fillStyle = badgeColor;
+            ctx.beginPath();
+            ctx.arc(x, y + 0.5, 9, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'black 9px "Chakra Petch", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(char, x, y + 1);
+        }
+
+        function drawRobot(w, h) {
+            const numTiles = 6;
+            const tileWidth = w / numTiles;
+            const floorY = h - 36; // Lower coordinates for lower robot scale
+
+            const rx = (robot.tileIndex + 0.5) * tileWidth;
+            const p = robot.standingProgress; 
+            
+            // Standing height scale is compressed to prevent top clipping
+            const hipHeightOffset = 8 + p * 15; 
+            const hipY = floorY - hipHeightOffset;
+
+            // Lean body forward elegantly (or back a tiny bit when falling)
+            let leanAngle = (1.0 - p) * 0.16;
+            if (robot.pose === 'falling') {
+                leanAngle = -0.3; // Tilt back on error
+            }
+            const torsoH = 22; // Tiny torso
+            const neckX = rx + Math.sin(leanAngle) * torsoH;
+            const neckY = hipY - Math.cos(leanAngle) * torsoH;
+
+            const headX = neckX;
+            const headY = neckY - 9;
+
+            // Render sub assemblies
+            drawRobotLegs(rx, hipY, floorY, p);
+            drawRobotTorso(rx, hipY, leanAngle);
+            drawRobotArms(rx, hipY, p, leanAngle);
+            drawRobotHead(headX, headY, leanAngle);
+
+            if (robot.speechBubble && robot.speechBubbleTimer > 0) {
+                drawSpeechBubble(headX, headY - 26);
+                robot.speechBubbleTimer -= 0.016; 
+            }
+        }
+
+        function drawRobotLegs(rx, hipY, floorY, p) {
+            ctx.lineWidth = 3.5;
+            ctx.lineCap = 'round';
+
+            const leftHipX = rx - 7;
+            const rightHipX = rx + 7;
+
+            const leftFootX = rx - 9;
+            const leftFootY = floorY + 3;
+            const rightFootX = rx + 9;
+            const rightFootY = floorY + 3;
+
+            let leftKneeX, leftKneeY, rightKneeX, rightKneeY;
+
+            if (robot.pose === 'walking' && p > 0.95) {
+                const swing = Math.sin(robot.walkAnimTime) * 8;
+
+                // Left Leg
+                const lFootX = leftHipX + swing;
+                const lFootY = floorY + 3 - Math.max(0, swing) * 0.3; 
+                leftKneeX = leftHipX + swing * 0.4;
+                leftKneeY = hipY + 9 - Math.abs(swing) * 0.08;
+
+                ctx.strokeStyle = THEME_PINK;
+                ctx.beginPath();
+                ctx.moveTo(leftHipX, hipY);
+                ctx.lineTo(leftKneeX, leftKneeY);
+                ctx.lineTo(lFootX, lFootY);
+                ctx.stroke();
+
+                ctx.fillStyle = THEME_PINK;
+                ctx.fillRect(lFootX - 4, lFootY - 2, 8, 3);
+
+                // Right Leg
+                const rFootX = rightHipX - swing;
+                const rFootY = floorY + 3 - Math.max(0, -swing) * 0.3;
+                rightKneeX = rightHipX - swing * 0.4;
+                rightKneeY = hipY + 9 - Math.abs(swing) * 0.08;
+
+                ctx.strokeStyle = THEME_BLUE;
+                ctx.beginPath();
+                ctx.moveTo(rightHipX, hipY);
+                ctx.lineTo(rightKneeX, rightKneeY);
+                ctx.lineTo(rFootX, rFootY);
+                ctx.stroke();
+
+                ctx.fillStyle = THEME_BLUE;
+                ctx.fillRect(rFootX - 4, rFootY - 2, 8, 3);
+            } else if (robot.pose === 'falling') {
+                // Falling leg sprawl
+                ctx.strokeStyle = THEME_PINK;
+                ctx.beginPath();
+                ctx.moveTo(leftHipX, hipY);
+                ctx.lineTo(leftHipX - 8, hipY + 4);
+                ctx.lineTo(leftFootX - 12, floorY);
+                ctx.stroke();
+
+                ctx.strokeStyle = THEME_BLUE;
+                ctx.beginPath();
+                ctx.moveTo(rightHipX, hipY);
+                ctx.lineTo(rightHipX - 4, hipY + 6);
+                ctx.lineTo(rightFootX - 5, floorY + 1);
+                ctx.stroke();
+            } else {
+                const sittingFactor = 1.0 - p;
+
+                leftKneeX = leftHipX - sittingFactor * 12;
+                leftKneeY = hipY + p * 8 + sittingFactor * 2;
+
+                rightKneeX = rightHipX - sittingFactor * 10;
+                rightKneeY = hipY + p * 8 + sittingFactor * 3;
+
+                // Left leg (Pink)
+                ctx.strokeStyle = THEME_PINK;
+                ctx.beginPath();
+                ctx.moveTo(leftHipX, hipY);
+                ctx.lineTo(leftKneeX, leftKneeY);
+                ctx.lineTo(leftFootX, leftFootY);
+                ctx.stroke();
+
+                ctx.fillStyle = THEME_PINK;
+                ctx.fillRect(leftFootX - 4, leftFootY - 2, 8, 3);
+
+                // Right leg (Blue)
+                ctx.strokeStyle = THEME_BLUE;
+                ctx.beginPath();
+                ctx.moveTo(rightHipX, hipY);
+                ctx.lineTo(rightKneeX, rightKneeY);
+                ctx.lineTo(rightFootX, rightFootY);
+                ctx.stroke();
+
+                ctx.fillStyle = THEME_BLUE;
+                ctx.fillRect(rightFootX - 4, rightFootY - 2, 8, 3);
+            }
+        }
+
+        function drawRobotTorso(rx, hipY, leanAngle) {
+            ctx.save();
+            ctx.translate(rx, hipY);
+            ctx.rotate(leanAngle);
+
+            const torsoW = 20;
+            const torsoH = 18;
+            const torsoX = -torsoW / 2;
+            const torsoY = -torsoH;
+
+            // Base border shell
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.roundRect(torsoX - 1, torsoY - 1, torsoW + 2, torsoH + 2, 4);
+            ctx.fill();
+
+            // Blue plate
+            ctx.fillStyle = THEME_BLUE;
+            ctx.beginPath();
+            ctx.roundRect(torsoX, torsoY, torsoW, torsoH / 2, {topLeft: 3, topRight: 3});
+            ctx.fill();
+
+            // Pink plate
+            ctx.fillStyle = THEME_PINK;
+            ctx.beginPath();
+            ctx.roundRect(torsoX, torsoY + torsoH / 2, torsoW, torsoH / 2, {bottomLeft: 3, bottomRight: 3});
+            ctx.fill();
+
+            // Tiny Reactor Core
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, -torsoH / 2, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ef4444'; 
+            ctx.beginPath();
+            ctx.arc(0, -torsoH / 2, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawRobotArms(rx, hipY, p, leanAngle) {
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+
+            const shoulderDist = 9;
+            const leftShoulderX = rx - Math.cos(leanAngle) * shoulderDist;
+            const leftShoulderY = (hipY - 13) + Math.sin(leanAngle) * shoulderDist;
+
+            const rightShoulderX = rx + Math.cos(leanAngle) * shoulderDist;
+            const rightShoulderY = (hipY - 13) - Math.sin(leanAngle) * shoulderDist;
+
+            let leftHandX, leftHandY, rightHandX, rightHandY;
+
+            if (p < 0.95 && robot.pose !== 'falling') {
+                const sittingFactor = 1.0 - p;
+                leftHandX = leftShoulderX + 7 + sittingFactor * 2;
+                leftHandY = leftShoulderY + 4;
+                rightHandX = rightShoulderX + 8 + sittingFactor * 2;
+                rightHandY = rightShoulderY + 5;
+            } else if (robot.pose === 'walking') {
+                const armSwing = Math.sin(robot.walkAnimTime) * 6;
+                leftHandX = leftShoulderX - 3 - armSwing * 0.1;
+                leftHandY = leftShoulderY + 8 + armSwing;
+                rightHandX = rightShoulderX + 3 + armSwing * 0.1;
+                rightHandY = rightShoulderY + 8 - armSwing;
+            } else if (robot.pose === 'celebrating') {
+                leftHandX = leftShoulderX - 6;
+                leftHandY = leftShoulderY - 8;
+                rightHandX = rightShoulderX + 6;
+                rightHandY = rightShoulderY - 8;
+            } else if (robot.pose === 'falling') {
+                // Flail arms on falling
+                leftHandX = leftShoulderX - 8;
+                leftHandY = leftShoulderY - 4;
+                rightHandX = rightShoulderX + 6;
+                rightHandY = rightShoulderY - 9;
+            } else {
+                leftHandX = leftShoulderX - 1.5;
+                leftHandY = leftShoulderY + 8;
+                rightHandX = rightShoulderX + 1.5;
+                rightHandY = rightShoulderY + 8;
+            }
+
+            // Left Pink Arm
+            ctx.strokeStyle = THEME_PINK;
+            ctx.beginPath();
+            ctx.moveTo(leftShoulderX, leftShoulderY);
+            ctx.lineTo(leftHandX, leftHandY);
+            ctx.stroke();
+
+            // Right Blue Arm
+            ctx.strokeStyle = THEME_BLUE;
+            ctx.beginPath();
+            ctx.moveTo(rightShoulderX, rightShoulderY);
+            ctx.lineTo(rightHandX, rightHandY);
+            ctx.stroke();
+
+            // Hands
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath();
+            ctx.arc(leftHandX, leftHandY, 2, 0, Math.PI * 2);
+            ctx.arc(rightHandX, rightHandY, 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawRobotHead(headX, headY, leanAngle) {
+            ctx.save();
+            ctx.translate(headX, headY);
+            ctx.rotate(leanAngle);
+
+            // Connector
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(-2, 0, 4, 3);
+
+            // Head Chassis Base (Blue)
+            const hw = 24;
+            const hh = 17;
+            ctx.fillStyle = '#1e293b'; 
+            ctx.beginPath();
+            ctx.roundRect(-hw/2 - 1, -hh - 1, hw + 2, hh + 2, 5);
+            ctx.fill();
+
+            ctx.fillStyle = THEME_BLUE;
+            ctx.beginPath();
+            ctx.roundRect(-hw/2, -hh, hw, hh, 4.5);
+            ctx.fill();
+
+            // Screen shield faceplate
+            const sw = 18;
+            const sh = 10;
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.roundRect(-sw/2, -hh + 3, sw, sh, 2.5);
+            ctx.fill();
+
+            // Eye layouts
+            ctx.fillStyle = '#22d3ee'; 
+            if (robot.pose === 'celebrating') {
+                ctx.lineWidth = 1.8;
+                ctx.strokeStyle = '#22d3ee';
+                ctx.beginPath();
+                ctx.arc(-4, -hh + 8, 2, Math.PI, 0, false);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(4, -hh + 8, 2, Math.PI, 0, false);
+                ctx.stroke();
+            } else if (robot.pose === 'falling') {
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = '#f87171';
+                ctx.beginPath();
+                ctx.moveTo(-6, -hh + 6); ctx.lineTo(-2, -hh + 10);
+                ctx.moveTo(-2, -hh + 6); ctx.lineTo(-6, -hh + 10);
+                ctx.moveTo(2, -hh + 6); ctx.lineTo(6, -hh + 10);
+                ctx.moveTo(6, -hh + 6); ctx.lineTo(2, -hh + 10);
+                ctx.stroke();
+            } else {
+                ctx.beginPath();
+                ctx.roundRect(-6, -hh + 6, 3, 4, 1);
+                ctx.roundRect(3, -hh + 6, 3, 4, 1);
+                ctx.fill();
+            }
+
+            // Ears
+            ctx.fillStyle = THEME_PINK;
+            ctx.fillRect(-hw/2 - 2, -hh + 5, 2, 6);
+            ctx.fillRect(hw/2, -hh + 5, 2, 6);
+
+            // Antenna
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(0, -hh);
+            ctx.lineTo(0, -hh - 6);
+            ctx.stroke();
+
+            const bulbColor = robot.pose === 'falling' ? '#f87171' : (robot.pose === 'celebrating' ? '#facc15' : THEME_PINK);
+            ctx.fillStyle = bulbColor;
+            ctx.beginPath();
+            ctx.arc(0, -hh - 8, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawSpeechBubble(x, y) {
+            ctx.font = '500 9px "Kanit", sans-serif';
+            const text = robot.speechBubble;
+            const maxW = 120;
+            const words = text.split(' ');
+            let lines = [];
+            let currentLine = '';
+
+            for (let i = 0; i < words.length; i++) {
+                let testLine = currentLine + words[i] + ' ';
+                let metrics = ctx.measureText(testLine);
+                if (metrics.width > maxW && i > 0) {
+                    lines.push(currentLine);
+                    currentLine = words[i] + ' ';
+                } else {
+                    currentLine = testLine;
+                }
+            }
+            lines.push(currentLine);
+
+            const lineHeight = 11;
+            const bubbleHeight = lines.length * lineHeight + 8;
+            const bubbleWidth = maxW + 10;
+
+            const bx = x - bubbleWidth / 2;
+            const by = y - bubbleHeight;
+
+            // Bubble background
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(bx, by, bubbleWidth, bubbleHeight, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            // Arrow down to head
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.beginPath();
+            ctx.moveTo(x - 4, y);
+            ctx.lineTo(x, y + 4);
+            ctx.lineTo(x + 4, y);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(x - 4, y);
+            ctx.lineTo(x, y + 4);
+            ctx.lineTo(x + 4, y);
+            ctx.stroke();
+
+            ctx.fillStyle = '#1e293b';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            lines.forEach((line, index) => {
+                ctx.fillText(line, x, by + 4 + index * lineHeight);
+            });
+        }
+
+        function createConfetti() {
+            particles = [];
+            for (let i = 0; i < 55; i++) {
+                particles.push({
+                    x: canvas.width / window.devicePixelRatio * 0.85 + (Math.random() - 0.5) * 60,
+                    y: canvas.height / window.devicePixelRatio - 60,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: -Math.random() * 5 - 2,
+                    size: Math.random() * 3 + 2,
+                    color: `hsl(${Math.random() * 360}, 90%, 65%)`,
+                    rotation: Math.random() * 360,
+                    rotationSpeed: (Math.random() - 0.5) * 4,
+                    opacity: 1
+                });
+            }
+        }
+
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.12; 
+                p.rotation += p.rotationSpeed;
+                p.opacity -= 0.015;
+                
+                if (p.opacity <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rotation * Math.PI / 180);
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.opacity;
+                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+                ctx.restore();
+            });
+            ctx.globalAlpha = 1.0; 
+        }
+
+        function resetToInitialState() {
+            stopSimulation();
+            restoreInitialProgram();
+            triggerSpeech("จัดระเบียบกลับสู่สถานะดั้งเดิมเรียบร้อยครับ!", 3000);
+        }
+    </script>
+</body>
+</html>
